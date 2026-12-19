@@ -44,6 +44,27 @@ jobs:
           echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=$HOME/.android/debug.keystore" >> "$GITHUB_ENV"
           echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey" >> "$GITHUB_ENV"
           echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android" >> "$GITHUB_ENV"
+          export GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$HOME/.android/debug.keystore"
+          export GODOT_ANDROID_KEYSTORE_DEBUG_USER="androiddebugkey"
+          export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD="android"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
+          path = Path("export_presets.cfg")
+          data = path.read_text()
+          data = data.replace('package/signed=false', 'package/signed=true')
+          marker = 'version/name="1.0"'
+          settings = '\\n'.join([
+              f'keystore/debug="{os.environ["GODOT_ANDROID_KEYSTORE_DEBUG_PATH"]}"',
+              f'keystore/debug_user="{os.environ["GODOT_ANDROID_KEYSTORE_DEBUG_USER"]}"',
+              f'keystore/debug_password="{os.environ["GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD"]}"',
+          ])
+          if 'keystore/debug=' not in data:
+              data = data.replace(marker, marker + '\\n' + settings)
+          path.write_text(data)
+          print("Android debug signing settings added to export preset.")
+          PY
 
       - name: Import project
         run: godot --headless --editor --path . --quit
